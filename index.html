@@ -1,1 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Customer Registry</title>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      display: flex;
+      height: 100vh;
+    }
+
+    .left-panel {
+      width: 60%;
+      padding: 20px;
+      border-right: 1px solid #ccc;
+      background: #f9f9f9;
+    }
+
+    .right-panel {
+      width: 100%;
+      padding: 20px;
+    }
+
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      box-sizing: border-box;
+    }
+
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      padding: 10px;
+      border: 1px solid #ddd;
+      text-align: left;
+    }
+
+    #pagination button {
+      margin: 5px;
+      width: auto;
+      padding: 5px 10px;
+    }
+
+    .delete-btn {
+      background: red;
+    }
+
+    .delete-btn:hover {
+      background: darkred;
+    }
+
+@media (max-width: 768px) {
+  .container {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 20px 0;
+  }
+
+  .left-panel,
+  .right-panel {
+    width: 300px;
+    margin-bottom: 20px; /* space between panels */
+  }
+}
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- LEFT: FORM -->
+  <div class="left-panel">
+    <h2>Add Customer</h2>
+    <form id="customerForm">
+      <input type="text" id="name" placeholder="Name" required />
+      <input type="email" id="email" placeholder="Email" required />
+      <input type="text" id="phone" placeholder="Phone" />
+      <button type="submit">Add Customer</button>
+    </form>
+  </div>
+
+  <!-- RIGHT: LIST -->
+  <div class="right-panel">
+    <h2>Customer List</h2>
+
+    <input type="text" id="search" placeholder="Search customers..." />
+
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="customerTable"></tbody>
+    </table>
+
+    <div id="pagination"></div>
+  </div>
+
+</div>
+
+<script>
+  let customers = [];
+  let currentPage = 1;
+  const pageSize = 5;
+
+  $("#customerForm").submit(function (e) {
+    e.preventDefault();
+
+    const customer = {
+      id: Date.now(),
+      name: $("#name").val(),
+      email: $("#email").val(),
+      phone: $("#phone").val()
+    };
+
+    customers.push(customer);
+    renderTable();
+    this.reset();
+  });
+
+  // Search
+  $("#search").on("input", function () {
+    currentPage = 1;
+    renderTable();
+  });
+
+  // Delete
+  function deleteCustomer(id) {
+    if (!confirm("Are you sure?")) return;
+
+    customers = customers.filter(c => c.id !== id);
+    renderTable();
+  }
+
+  // Render table
+  function renderTable() {
+    let searchText = $("#search").val().toLowerCase();
+
+    let filtered = customers.filter(c =>
+      c.name.toLowerCase().includes(searchText) ||
+      c.email.toLowerCase().includes(searchText)
+    );
+
+    let start = (currentPage - 1) * pageSize;
+    let paginated = filtered.slice(start, start + pageSize);
+
+    let rows = "";
+
+    paginated.forEach(c => {
+      rows += `
+        <tr>
+          <td>${c.name}</td>
+          <td>${c.email}</td>
+          <td>${c.phone}</td>
+          <td>
+            <button class="delete-btn" onclick="deleteCustomer(${c.id})">
+              Delete
+            </button>
+          </td>
+        </tr>
+      `;
+    });
+
+    $("#customerTable").html(rows);
+    renderPagination(filtered.length);
+  }
+
+  // Pagination
+  function renderPagination(totalItems) {
+    let totalPages = Math.ceil(totalItems / pageSize);
+    let buttons = "";
+
+    for (let i = 1; i <= totalPages; i++) {
+      buttons += `
+        <button onclick="goToPage(${i})">${i}</button>
+      `;
+    }
+
+    $("#pagination").html(buttons);
+  }
+
+  function goToPage(page) {
+    currentPage = page;
+    renderTable();
+  }
+</script>
+
+</body>
+</html>
